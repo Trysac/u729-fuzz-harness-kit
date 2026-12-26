@@ -1,0 +1,1 @@
+{"lang": "cpp", "package": "trysac-fuzz-harness-kit", "commands": {"install": [["cmake", "-P", "scripts/configure.cmake"]], "check": [["cmake", "-P", "scripts/check.cmake"]]}}

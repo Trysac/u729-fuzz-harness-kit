@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added fuzz-harness-kit with Reader, round-trip, dictionary, corpus, replay driver, and harness templates.
 - Initial project structure from the factory utility template.

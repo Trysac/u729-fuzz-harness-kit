@@ -1,30 +1,12 @@
 # Architecture
 
-## Purpose
+`fuzz-harness-kit` is a C++20 library with public headers under `fuzzkit/` and implementations under `src/fuzzkit/`.
 
-`fuzz-harness-kit` is a small, dependency-free C++20 library: Building blocks for libFuzzer in C++20: typed input reader, harness templates, seed corpus and dictionary tools, with crash replay
+- `fuzzkit::Reader` (`reader.hpp`/`reader.cpp`) provides bounded reads from a `std::span<const std::byte>` or `std::string_view`. Non-template methods such as `read_bytes`, `read_string`, `remaining`, and `exhausted` are implemented in `src/fuzzkit/reader.cpp`; `read<T>()` and `pick` are used through the public header.
+- Dictionary handling (`dictionary.hpp`/`dictionary.cpp`) provides `encode_token`, `decode_line`, `parse_dictionary`, and `DictionaryError`. `DictionaryError` derives from `std::invalid_argument` and stores a line number.
+- Corpus handling (`corpus.hpp`/`corpus.cpp`) provides FNV-1a 64-bit hashing (`hash_bytes`, `hash_file`) and directory deduplication (`deduplicate`).
+- Replay (`replay.hpp`/`replay.cpp`) provides `replay_driver`, which is independent of any fuzzer engine and calls a `FuzzCallback` over files or directories.
+- Harness templates (`templates.hpp`) provide `make_parser_harness`, `make_round_trip_harness`, and `make_comparison_harness`; they return callbacks accepted by `replay_driver`. A round-trip or comparison difference aborts the process, which is how a fuzzer detects a defect.
+- `cmake/fuzzkit.cmake` is exercised by `tests/build_config_test.cpp`: `FUZZKIT_LIBFUZZER=ON` stops with `libFuzzer needs Clang` for a non-Clang compiler and contains `-fsanitize=fuzzer` for Clang. The library sources themselves do not include build files.
 
-## Shape
-
-```text
-caller code --> include/trysac/fuzz_harness_kit/*.hpp (namespace trysac::fuzz_harness_kit)
-                    |
-                    +-- src/*.cpp: pure functions; no I/O, no global mutable state
-                    +-- anonymous-namespace helpers and private headers under src/ (optional)
-```
-
-- **Public API**: every declaration of the public headers under `include/`. Code in `src/` and in
-  anonymous namespaces may change without a major version.
-- **Errors**: invalid input throws a `std::invalid_argument` subclass of the library (such as
-  `BlankInputError`) documented with `@throws`. The library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept a `std::istream&`, a `std::span` or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/check.cmake` is the single definition of the gates; `fabrica.json` tells the factory and
-CI how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+The parser and corpus routines validate the cases listed in the README; they do not impose explicit size or recursion-depth limits. Corpus deduplication uses immediate directory entries and compares FNV-1a hashes, not full file contents after hashing.

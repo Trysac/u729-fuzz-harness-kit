@@ -1,28 +1,9 @@
-# Security notes
+# Security
 
-## Threat model
+## Defended
 
-`fuzz-harness-kit` is a pure library without I/O. The main risks are:
+The library treats fuzz inputs and corpus files as untrusted data. `fuzzkit::Reader` checks remaining length before every read: a short `read<T>()` returns 0, sets `exhausted()`, and does not advance; `read_bytes` and `read_string` return at most the requested and available bytes and never read past the buffer. `pick` throws `std::invalid_argument("cannot pick from an empty container")` on an empty container. The dictionary parser validates line syntax and throws `DictionaryError` with the line number for empty lines, missing quotes, malformed escapes, invalid hex, and unexpected non-quoted tokens. `deduplicate` rejects a missing or non-directory path and operates on immediate regular files. `replay_driver` checks all supplied paths before running and returns 2 for a missing path.
 
-- **Supply chain**: a compromised dependency, vcpkg port or CI action. Mitigation: standard
-  library only, every vcpkg port pinned by `vcpkg.json`'s `builtin-baseline` and each direct
-  dependency by an exact override, OSV advisories over the upstream release of every installed
-  port and OSV-Scanner over the repository in the gates, Dependabot weekly updates, actions
-  pinned by commit SHA, minimal workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Memory and injection bugs**: buffer overflows, format strings, command injection.
-  Mitigation: clang-tidy (bugprone, cert, clang-analyzer and cppcoreguidelines checks) and the
-  compiler with warnings as errors, and the factory's Semgrep rules
-  (`.semgrep/factory-rules.yml`, `nosemgrep` ignored): no `system`/`popen`, no unbounded
-  `strcpy`/`sprintf`, no non-literal format strings; fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; use `std::string`, `std::string_view` and bounds-checked
-  access instead of raw buffers.
+## Not defended
 
-## Publishing
-
-Releases are git tags; publishing to a vcpkg registry or ConanCenter needs a maintainer account
-and a reviewed port, which are never stored in the repository.
-
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+The library is not a sandbox. `replay_driver` executes the supplied callback in the same process; a crash or memory corruption inside the callback is not caught. There are no explicit limits on file size, number of corpus files, dictionary line length, or recursive directory depth: `hash_file` and `replay_driver` load complete files into memory, and replay directory traversal is recursive. FNV-1a is not cryptographic; `deduplicate` deletes files whose hash is already seen and compares only hashes, so a hash collision can remove distinct content. The library does not log input contents, but `replay_driver` writes missing paths to `std::cerr` and a count to the supplied output stream.

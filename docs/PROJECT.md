@@ -1,26 +1,20 @@
-# Project record
+# Project
 
 ## Objective
 
-Building blocks for libFuzzer in C++20: typed input reader, harness templates, seed corpus and dictionary tools, with crash replay
+Provide reusable C++20 building blocks for fuzzing C++ libraries: a typed bounded input reader, dictionary encoding/parsing, seed corpus hashing and deduplication, a replay driver for saved inputs, and parser/round-trip/comparison harness templates.
 
 ## Scope
 
-- In scope: the public API documented in [README.md](../README.md), documented and tested.
-- Out of scope: anything that needs dependencies or I/O without an accepted ADR.
+- `fuzzkit::Reader` bounded little-endian reads, `read_bytes`, `read_string`, `pick`, `remaining`, and `exhausted`.
+- `fuzzkit::round_trip` consistency checks with a failure handler.
+- Dictionary token encoding and line parsing with `DictionaryError`.
+- Corpus hashing and directory deduplication.
+- Replay driver over files and directories without libFuzzer.
+- Three harness templates: parser, round trip, and comparison of two versions.
 
-## Timeline
+## Out of scope
 
-| Date | Event |
-|---|---|
-| 2026 | Repository created from the factory utility template. |
-
-## Effort metrics
-
-Measured values only; a value that has not been measured stays "pending measurement".
-
-| Metric | Value |
-|---|---|
-| Tokens (input / output) | pending measurement |
-| Hours (human) | pending measurement |
-| Cost (USD) | pending measurement |
+- A fuzzing engine, crash minimization, and hosted fuzzing services.
+- Defining the `FUZZKIT_LIBFUZZER=ON` CMake option in the library build; the repository's build files are outside the library sources, and the README documents the manual Clang/`-fsanitize=fuzzer` step.
+- Network access or remote services in the tests and library.

@@ -77,7 +77,6 @@ inline int spawn_and_wait(const std::string& program, const std::vector<std::str
 // Starts `program` with `arguments` directly (no shell), with stdout and stderr redirected to `log`, and waits.
 inline int spawn_and_wait(const std::string& program, const std::vector<std::string>& arguments,
                           const std::filesystem::path& log) {
-  extern char** environ;
   posix_spawn_file_actions_t actions;
   if (posix_spawn_file_actions_init(&actions) != 0) {
     return -1;
